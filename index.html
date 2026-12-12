@@ -114,7 +114,11 @@
 
   /* ── HERO ── */
   .hero {
-    background: var(--brown);
+    background:
+      linear-gradient(90deg, rgba(61,43,31,0.05) 0%, rgba(61,43,31,0.2) 14%, rgba(61,43,31,0.88) 34%, rgba(61,43,31,0.88) 66%, rgba(61,43,31,0.2) 86%, rgba(61,43,31,0.05) 100%),
+      url('hero-left.webp') left center / auto 100% no-repeat,
+      url('hero-right.webp') right center / auto 100% no-repeat,
+      var(--brown);
     min-height: 90vh;
     display: flex;
     flex-direction: column;
@@ -707,6 +711,14 @@
   .hero-badges { animation: fadeUp 0.7s 0.4s ease both; }
 
   /* ── RESPONSIVE ── */
+  @media (max-width: 960px) {
+    .hero {
+      background:
+        linear-gradient(rgba(61,43,31,0.78), rgba(61,43,31,0.78)),
+        url('hero-left.webp') left center / cover no-repeat,
+        var(--brown);
+    }
+  }
   @media (max-width: 768px) {
     nav { padding: 0 20px; }
     .nav-links { display: none; }
