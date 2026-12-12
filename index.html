@@ -878,6 +878,8 @@
     <div class="section-body" style="max-width:300px; font-size:13px;">Fresh daily. Cooked to order. Ask about our seasonal specials and catering packages.</div>
   </div>
 
+  <p class="quote-hint">Tap any item to add it to your catering quote.</p>
+
   <div class="menu-tabs" role="tablist">
     <button class="tab active" onclick="switchTab('boils', this)" role="tab">Boils & Mains</button>
     <button class="tab" onclick="switchTab('oysters', this)" role="tab">Oysters</button>
@@ -1196,6 +1198,15 @@
       <input type="hidden" name="autoresponse_subject" value="Thanks for your inquiry — Mudbuggin Seafood">
       <input type="hidden" name="autoresponse_message" value="Thanks for reaching out to Mudbuggin Seafood! We’ve received your catering inquiry and will get back to you shortly to talk details. — The Mudbuggin Seafood Team">
 
+      <textarea name="requested_items" id="quoteField" hidden></textarea>
+      <div class="quote-summary" id="quoteSummary" hidden>
+        <div class="quote-summary-head">
+          <span>Items for your quote</span>
+          <button type="button" class="quote-link" id="quoteEdit">Edit</button>
+        </div>
+        <ul id="quoteSummaryList"></ul>
+      </div>
+
       <div class="form-group">
         <label>Your name</label>
         <input type="text" name="name" placeholder="Full name" required>
@@ -1282,6 +1293,29 @@
 <!-- Floating Order Online button -->
 <a class="float-order" data-order href="#contact" aria-label="Order Online">🦞 Order Online</a>
 
+<!-- Catering quote cart -->
+<button type="button" class="float-quote" id="quoteFab" aria-label="Open your catering quote" hidden>Your quote <span class="float-quote-count" id="quoteCount">0</span></button>
+<div class="quote-overlay" id="quoteOverlay" hidden></div>
+<aside class="quote-drawer" id="quoteDrawer" role="dialog" aria-modal="true" aria-labelledby="quoteTitle" hidden>
+  <div class="quote-drawer-head">
+    <div>
+      <div class="section-tag" style="margin-bottom:4px;">Catering</div>
+      <div class="quote-drawer-title" id="quoteTitle">Your quote</div>
+    </div>
+    <button type="button" class="quote-close" id="quoteClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="quote-drawer-body">
+    <p class="quote-empty" id="quoteEmpty">Nothing here yet. Tap any menu item to add it.</p>
+    <ul class="quote-list" id="quoteList"></ul>
+  </div>
+  <div class="quote-drawer-foot">
+    <p class="quote-note">Pricing is market rate. We&rsquo;ll send a quote based on your items, guest count, and date.</p>
+    <button type="button" class="btn-red quote-request" id="quoteRequest">Request catering quote</button>
+    <button type="button" class="quote-link" id="quoteClear">Clear all</button>
+  </div>
+</aside>
+<div class="quote-toast" id="quoteToast" role="status" aria-live="polite"></div>
+
 <style>
   .order-cta{text-align:center;margin:56px auto 6px;max-width:560px;padding:0 20px}
   .order-cta-line{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--red);margin-bottom:18px}
@@ -1293,6 +1327,61 @@
     border:1.5px solid var(--red-light);transition:background .2s,transform .2s}
   .float-order:hover{background:var(--red-light);transform:translateY(-2px)}
   @media(max-width:600px){.float-order{right:14px;bottom:14px;padding:13px 20px;font-size:12px}}
+
+  /* ── Catering quote cart ── */
+  [hidden]{display:none !important}
+  .quote-hint{font-family:var(--font-sans);font-size:13px;color:var(--brown-mid);margin:-24px 0 28px}
+  .menu-item.is-addable{cursor:pointer;position:relative;outline:none}
+  .menu-item.is-addable:focus-visible{box-shadow:inset 0 0 0 2px var(--tan)}
+  .menu-item.in-quote{background:var(--cream);box-shadow:inset 3px 0 0 var(--teal)}
+  .menu-item-add{display:block;font-family:var(--font-sans);font-size:11px;font-weight:500;letter-spacing:1.5px;
+    text-transform:uppercase;color:var(--red);margin-top:12px}
+  .menu-item.in-quote .menu-item-add{color:var(--teal)}
+  .float-quote{position:fixed;right:20px;bottom:84px;z-index:200;background:var(--teal);color:var(--cream);
+    font-family:var(--font-sans);font-size:13px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;
+    padding:13px 16px 13px 22px;border-radius:50px;border:1.5px solid var(--teal-light);cursor:pointer;
+    box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;align-items:center;gap:10px;transition:background .2s,transform .2s}
+  .float-quote:hover{background:var(--teal-light);transform:translateY(-2px)}
+  .float-quote-count{background:var(--cream);color:var(--teal);border-radius:50px;min-width:24px;height:24px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:0;padding:0 6px}
+  .quote-overlay{position:fixed;inset:0;background:rgba(28,16,8,.55);z-index:300}
+  .quote-drawer{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100%;background:var(--white);z-index:310;
+    display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.3);border-left:3px solid var(--tan)}
+  .quote-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;padding:26px 24px 18px;
+    border-bottom:1px solid var(--cream-dark)}
+  .quote-drawer-title{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--brown);line-height:1.1}
+  .quote-close{background:none;border:none;font-size:30px;line-height:1;color:var(--brown-mid);cursor:pointer;padding:0 4px}
+  .quote-close:hover{color:var(--red)}
+  .quote-drawer-body{flex:1;overflow-y:auto;padding:8px 24px}
+  .quote-empty{font-family:var(--font-sans);font-size:14px;color:var(--brown-mid);padding:24px 0}
+  .quote-list{list-style:none}
+  .quote-list li{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--cream-dark)}
+  .quote-item-name{flex:1;font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--brown);line-height:1.25}
+  .quote-qty{display:flex;align-items:center;border:1.5px solid var(--cream-dark)}
+  .quote-qty button{width:32px;height:32px;background:var(--white);border:none;font-size:17px;color:var(--brown);cursor:pointer}
+  .quote-qty button:hover{background:var(--cream)}
+  .quote-qty span{min-width:28px;text-align:center;font-family:var(--font-sans);font-size:14px;color:var(--brown)}
+  .quote-remove{background:none;border:none;font-size:20px;line-height:1;color:var(--brown-mid);cursor:pointer;padding:4px}
+  .quote-remove:hover{color:var(--red)}
+  .quote-drawer-foot{padding:18px 24px 24px;border-top:1px solid var(--cream-dark);text-align:center}
+  .quote-note{font-family:var(--font-sans);font-size:12px;color:var(--brown-mid);line-height:1.6;margin-bottom:14px;text-align:left}
+  .quote-request{width:100%;padding:14px;font-size:12px;letter-spacing:2px;cursor:pointer}
+  .quote-request:disabled{opacity:.45;cursor:not-allowed}
+  .quote-link{background:none;border:none;font-family:var(--font-sans);font-size:11px;letter-spacing:1.5px;
+    text-transform:uppercase;color:var(--brown-mid);cursor:pointer;text-decoration:underline;margin-top:14px}
+  .quote-link:hover{color:var(--red)}
+  .quote-summary{background:var(--white);border:1.5px solid var(--cream-dark);border-left:3px solid var(--teal);
+    padding:16px 18px;margin-bottom:24px}
+  .quote-summary-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-sans);
+    font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--brown-mid);margin-bottom:10px}
+  .quote-summary-head .quote-link{margin-top:0}
+  .quote-summary ul{list-style:none;font-family:var(--font-sans);font-size:14px;color:var(--brown);line-height:1.9}
+  .quote-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--brown);color:var(--cream);
+    font-family:var(--font-sans);font-size:13px;padding:11px 20px;border-radius:50px;z-index:320;opacity:0;
+    pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+  .quote-toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:600px){.float-quote{right:14px;bottom:70px;font-size:12px;padding:11px 14px 11px 18px}
+    .quote-toast{bottom:130px}}
 </style>
 
 <script>
@@ -1323,6 +1412,127 @@ var SQUARE_ORDER_URL = "https://mudbuggin-seafood.square.site";
       }
     });
   });
+})();
+
+/* ── Catering quote cart ─────────────────────────────────
+   Every .menu-item is clickable and adds to a quote list.
+   "Request catering quote" drops the list into the catering
+   form (hidden field "requested_items") so it arrives with
+   the inquiry email. New menu items work automatically. */
+(function(){
+  var KEY = 'mudbuggin_quote_v1';
+  var cart = {};
+  try { cart = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { cart = {}; }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fab = $('quoteFab'), countEl = $('quoteCount'), overlay = $('quoteOverlay'), drawer = $('quoteDrawer'),
+      list = $('quoteList'), empty = $('quoteEmpty'), requestBtn = $('quoteRequest'), toast = $('quoteToast'),
+      field = $('quoteField'), summary = $('quoteSummary'), summaryList = $('quoteSummaryList');
+  var cards = {}, lastFocus = null, toastTimer;
+
+  function names(){ return Object.keys(cart).filter(function(n){ return cart[n] > 0; }); }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+
+  function render(){
+    var ns = names(), total = 0;
+    list.textContent = ''; summaryList.textContent = '';
+    ns.forEach(function(n){
+      total += cart[n];
+      var li = document.createElement('li');
+      var nm = document.createElement('span'); nm.className = 'quote-item-name'; nm.textContent = n;
+      var qty = document.createElement('div'); qty.className = 'quote-qty';
+      var minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−';
+      minus.setAttribute('aria-label', 'One less ' + n);
+      minus.onclick = function(){ change(n, -1); };
+      var num = document.createElement('span'); num.textContent = cart[n];
+      var plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+';
+      plus.setAttribute('aria-label', 'One more ' + n);
+      plus.onclick = function(){ change(n, 1); };
+      qty.appendChild(minus); qty.appendChild(num); qty.appendChild(plus);
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'quote-remove'; rm.innerHTML = '&times;';
+      rm.setAttribute('aria-label', 'Remove ' + n);
+      rm.onclick = function(){ delete cart[n]; save(); render(); };
+      li.appendChild(nm); li.appendChild(qty); li.appendChild(rm); list.appendChild(li);
+
+      var si = document.createElement('li'); si.textContent = cart[n] + ' × ' + n; summaryList.appendChild(si);
+    });
+    Object.keys(cards).forEach(function(n){
+      var q = cart[n] || 0;
+      cards[n].forEach(function(c){
+        c.el.classList.toggle('in-quote', q > 0);
+        c.add.textContent = q > 0 ? '✓ In your quote · ' + q : '+ Add to quote';
+      });
+    });
+    countEl.textContent = total;
+    fab.hidden = total === 0;
+    empty.hidden = total > 0;
+    requestBtn.disabled = total === 0;
+    $('quoteClear').hidden = total === 0;
+    summary.hidden = total === 0;
+    field.value = ns.map(function(n){ return cart[n] + ' x ' + n; }).join('\n');
+  }
+
+  function change(n, d){
+    cart[n] = (cart[n] || 0) + d;
+    if (cart[n] <= 0) delete cart[n];
+    save(); render();
+  }
+
+  function say(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1800);
+  }
+
+  function open(){
+    lastFocus = document.activeElement;
+    overlay.hidden = false; drawer.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('quoteClose').focus();
+  }
+  function close(){
+    overlay.hidden = true; drawer.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  document.querySelectorAll('.menu-item').forEach(function(el){
+    var nameEl = el.querySelector('.menu-item-name'), info = el.querySelector('.menu-item-info');
+    if (!nameEl || !info) return;
+    var n = nameEl.textContent.trim();
+    var add = document.createElement('span'); add.className = 'menu-item-add';
+    info.appendChild(add);
+    el.classList.add('is-addable');
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Add ' + n + ' to your catering quote');
+    (cards[n] = cards[n] || []).push({ el: el, add: add });
+    function addIt(){ change(n, 1); say(n + ' added to your quote'); }
+    el.addEventListener('click', addIt);
+    el.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); addIt(); }
+    });
+  });
+
+  fab.addEventListener('click', open);
+  overlay.addEventListener('click', close);
+  $('quoteClose').addEventListener('click', close);
+  $('quoteEdit').addEventListener('click', open);
+  $('quoteClear').addEventListener('click', function(){ cart = {}; save(); render(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !drawer.hidden) close(); });
+
+  requestBtn.addEventListener('click', function(){
+    close();
+    var c = document.getElementById('contact');
+    if (c) c.scrollIntoView({ behavior: 'smooth' });
+    var first = document.querySelector('#contact form input[name="name"]');
+    if (first) setTimeout(function(){ first.focus({ preventScroll: true }); }, 600);
+  });
+
+  var form = field.form;
+  if (form) form.addEventListener('submit', function(){ try { localStorage.removeItem(KEY); } catch (e) {} });
+
+  render();
 })();
 </script>
 </body>
