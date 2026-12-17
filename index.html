@@ -1251,8 +1251,36 @@
         <label>Tell us more</label>
         <textarea name="message" placeholder="What are you looking for? Any dietary needs?"></textarea>
       </div>
+      <!-- Spam protection: hCaptcha via Web3Forms (free, verified server-side by Web3Forms) -->
+      <div class="h-captcha" data-captcha="true" style="margin:6px 0 16px;"></div>
+      <p id="form-error" role="alert" style="display:none; color:#b3261e; font-size:13px; margin:0 0 12px;"></p>
       <button type="submit" class="btn-red" style="width:100%; padding:14px; font-size:12px; letter-spacing:2px;">Send inquiry</button>
     </form>
+    <script src="https://web3forms.com/client/script.js" async defer></script>
+    <script>
+      // Extra client-side spam filters (back up the captcha + honeypot)
+      (function () {
+        var form = document.querySelector('form[action*="web3forms"]');
+        if (!form) return;
+        var loadedAt = Date.now();
+        var err = document.getElementById('form-error');
+        form.addEventListener('submit', function (e) {
+          var msg = (form.message.value + ' ' + form.guests_and_date.value + ' ' + form.name.value).toLowerCase();
+          var links = (msg.match(/https?:\/\/|www\.|\.ru\b|\[url/g) || []).length;
+          var problem = '';
+          if (Date.now() - loadedAt < 4000) problem = 'That was fast! Please take a moment to fill out the form.';
+          else if (links > 0) problem = 'Please remove links from your message — we’ll follow up by email or phone.';
+          if (problem) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            err.textContent = problem;
+            err.style.display = 'block';
+          } else {
+            err.style.display = 'none';
+          }
+        }, true);
+      })();
+    </script>
   </div>
 </section>
 
